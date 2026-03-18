@@ -3,7 +3,11 @@
 open TwitchEventSub.Types.Shared
 open TwitchEventSub.Types.Notification
 
-type EventType = ChatMessage | Subscription | Bits
+type EventType =
+    | ChatMessage
+    | Subscription
+    | Bits
+
 type EventMessage =
     | Welcome of WelcomeMessage
     | Keepalive of KeepaliveMessage

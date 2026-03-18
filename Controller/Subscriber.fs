@@ -55,7 +55,8 @@ let subscribeToBits (sessionId: string) (config: UserConfig) (url: Uri) =
                     .WithHeader("Authorization", $"Bearer {config.UserToken}")
                     .WithHeader("Client-Id", config.ClientId)
                     .WithHeader("Content-Type", "application/json")
-                    .PostJsonAsync(body)
+                    .PostJsonAsync
+                    body
                 |> Async.AwaitTask
 
             if response.StatusCode >= 200 && response.StatusCode < 300 then

@@ -17,9 +17,7 @@ module UserConfig =
         let get key =
             match Environment.GetEnvironmentVariable key with
             | null -> failwithf $"Missing environment variable: %s{key}"
-            | value ->
-                printfn $"%s{value}"
-                value
+            | value -> value
 
         { ClientId = get "TWITCH_CLIENT_ID"
           UserToken = get "TWITCH_TOKEN"
@@ -31,32 +29,35 @@ module MetadataConverter =
         { MessageId = baseMeta.MessageId
           MessageType = baseMeta.MessageType
           MessageTimestamp = baseMeta.MessageTimestamp }
+
     let toKeepaliveMetadata (baseMeta: BaseMetadata) : KeepaliveMetadata =
         { MessageId = baseMeta.MessageId
           MessageType = baseMeta.MessageType
           MessageTimestamp = baseMeta.MessageTimestamp }
+
     let toNotificationMetadata (baseMeta: BaseMetadata) : NotificationMetadata =
         { MessageId = baseMeta.MessageId
           MessageType = baseMeta.MessageType
           MessageTimestamp = baseMeta.MessageTimestamp
-          SubscriptionType = 
-              baseMeta.SubscriptionType 
-              |> Option.defaultWith (fun () -> failwith "NotificationMetadata missing SubscriptionType")
-          SubscriptionVersion = 
-              baseMeta.SubscriptionVersion 
-              |> Option.defaultWith (fun () -> failwith "NotificationMetadata missing SubscriptionVersion") }
+          SubscriptionType =
+            baseMeta.SubscriptionType
+            |> Option.defaultWith (fun () -> failwith "NotificationMetadata missing SubscriptionType")
+          SubscriptionVersion =
+            baseMeta.SubscriptionVersion
+            |> Option.defaultWith (fun () -> failwith "NotificationMetadata missing SubscriptionVersion") }
+
     let toReconnectMetadata (baseMeta: BaseMetadata) : ReconnectMetadata =
         { MessageId = baseMeta.MessageId
           MessageType = baseMeta.MessageType
           MessageTimestamp = baseMeta.MessageTimestamp }
+
     let toRevocationMetadata (baseMeta: BaseMetadata) : RevocationMetadata =
         { MessageId = baseMeta.MessageId
           MessageType = baseMeta.MessageType
           MessageTimestamp = baseMeta.MessageTimestamp
           SubscriptionType =
-              baseMeta.SubscriptionType
-              |> Option.defaultWith (fun () -> failwith "RevocationMetadata missing SubscriptionType")
+            baseMeta.SubscriptionType
+            |> Option.defaultWith (fun () -> failwith "RevocationMetadata missing SubscriptionType")
           SubscriptionVersion =
-              baseMeta.SubscriptionVersion
-              |> Option.defaultWith (fun () -> failwith "NotificationMetadata missing SubscriptionVersion")
-        }
+            baseMeta.SubscriptionVersion
+            |> Option.defaultWith (fun () -> failwith "NotificationMetadata missing SubscriptionVersion") }

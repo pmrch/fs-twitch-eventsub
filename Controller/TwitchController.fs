@@ -3,6 +3,7 @@
 open System
 open System.Collections.Generic
 open System.Threading
+open System.Threading.Tasks
 open Thoth.Json.Net
 open System.Net.WebSockets
 open FSharp.Control.Websockets
@@ -31,16 +32,13 @@ type TwitchController(config: UserConfig, ws: ClientWebSocket) =
     let callbacks: Dictionary<EventType, CallbackHandler> =
         Dictionary<EventType, CallbackHandler>()
 
-    member _.RegisterCallback(eventType: EventType, callback: CallbackHandler) = callbacks.Add(eventType, callback)
+    member _.RegisterCallback(eventType: EventType, callback: CallbackHandler) = callbacks.[eventType] <- callback
 
-    member this.SetDevMode(newHttpEndpoint: string, newWsEndpoint: string) =
-        async {
-            wsEndpoint <- Uri newWsEndpoint
-            httpEndpoint <- Uri newHttpEndpoint
-            
-            isReconnect <- false  // explicitly not a reconnect
-            do! this.Reconnect wsEndpoint
-        }
+    member _.SetDevMode(newHttpEndpoint: string, newWsEndpoint: string) =
+        wsEndpoint <- Uri newWsEndpoint
+        httpEndpoint <- Uri newHttpEndpoint
+        isReconnect <- false // explicitly not a reconnect
+        Task.CompletedTask
 
     member private _.HandleEvent(raw: string) =
         async {
@@ -72,26 +70,30 @@ type TwitchController(config: UserConfig, ws: ClientWebSocket) =
                             printfn "Reconnect welcome received, skipping subscription"
 
                         return
-                            Ok(Welcome {
-                                Metadata = MetadataConverter.toWelcomeMetadata peek.Metadata
-                                Payload = payload
-                            })
+                            Ok(
+                                Welcome
+                                    { Metadata = MetadataConverter.toWelcomeMetadata peek.Metadata
+                                      Payload = payload }
+                            )
                 | "session_keepalive" ->
                     return
-                        Ok(Keepalive {
-                            Metadata = MetadataConverter.toKeepaliveMetadata peek.Metadata
-                            Payload = { Session = Option.None }
-                        })
+                        Ok(
+                            Keepalive
+                                { Metadata = MetadataConverter.toKeepaliveMetadata peek.Metadata
+                                  Payload = { Session = Option.None } }
+                        )
                 | "session_reconnect" ->
                     match Decode.fromString reconnectPayloadDecoder (peek.Payload.ToString()) with
-                        | Error e ->
-                            printfn $"Failed to parse reconnect: %s{e}"
-                            return Error e
-                        | Ok payload ->  
-                            return Ok(Reconnect {
-                                Metadata = MetadataConverter.toReconnectMetadata peek.Metadata
-                                Payload = payload
-                            })
+                    | Error e ->
+                        printfn $"Failed to parse reconnect: %s{e}"
+                        return Error e
+                    | Ok payload ->
+                        return
+                            Ok(
+                                Reconnect
+                                    { Metadata = MetadataConverter.toReconnectMetadata peek.Metadata
+                                      Payload = payload }
+                            )
                 | "notification" ->
                     match Decode.fromString deserializeNotificationPayload (peek.Payload.ToString()) with
                     | Error e ->
@@ -105,17 +107,19 @@ type TwitchController(config: UserConfig, ws: ClientWebSocket) =
                         return Ok(Notification notificationMessage)
                 | "revocation" ->
                     match Decode.fromString revocationPayloadDecoder (peek.Payload.ToString()) with
-                        | Error e ->
-                            printfn $"Failed to parse revocation: %s{e}"
-                            return Error e
-                        | Ok payload ->
-                            return Ok(Revocation {
-                                Metadata = MetadataConverter.toRevocationMetadata peek.Metadata
-                                Payload = payload
-                            })
+                    | Error e ->
+                        printfn $"Failed to parse revocation: %s{e}"
+                        return Error e
+                    | Ok payload ->
+                        return
+                            Ok(
+                                Revocation
+                                    { Metadata = MetadataConverter.toRevocationMetadata peek.Metadata
+                                      Payload = payload }
+                            )
                 | _ ->
                     printfn $"Unhandled message type: {peek.Metadata.MessageType}"
-                    return Ok EventMessage.None
+                    return Ok None
         }
 
     member private _.HandleNotification(notificationEvent: NotificationEvent) =
@@ -164,6 +168,7 @@ type TwitchController(config: UserConfig, ws: ClientWebSocket) =
 
     member this.Start() =
         async {
+            do! ws.ConnectAsync(wsEndpoint, CancellationToken.None) |> Async.AwaitTask
             let threadSafeWs = ThreadSafeWebSocket.createFromWebSocket ws
 
             while threadSafeWs.State = WebSocketState.Open do
@@ -186,28 +191,29 @@ type TwitchController(config: UserConfig, ws: ClientWebSocket) =
     member this.Reconnect(url: Uri) =
         async {
             isReconnect <- true
-            
+
             let maxRetries = 5
             let mutable attempt = 0
             let mutable success = false
-            
+
             while not success && attempt < maxRetries do
                 attempt <- attempt + 1
                 printfn $"Reconnect aempt {attempt}/{maxRetries} to {url}"
-            
+
                 try
                     // Repalce old socket
                     let newWs: ClientWebSocket = new ClientWebSocket()
                     wsEndpoint <- url
-                    do! newWs.ConnectAsync(wsEndpoint, CancellationToken.None)
-                        |> Async.AwaitTask
-                    
+                    do! newWs.ConnectAsync(wsEndpoint, CancellationToken.None) |> Async.AwaitTask
+
                     let oldWs = ws
                     ws <- newWs
-                    
+
                     if oldWs.State = WebSocketState.Open then
-                        do! oldWs.CloseAsync(WebSocketCloseStatus.NormalClosure, "Migrating", CancellationToken.None)
-                            |> Async.AwaitTask 
+                        do!
+                            oldWs.CloseAsync(WebSocketCloseStatus.NormalClosure, "Migrating", CancellationToken.None)
+                            |> Async.AwaitTask
+
                     oldWs.Dispose()
 
                     // Restart the listener loop on new socket
@@ -218,9 +224,11 @@ type TwitchController(config: UserConfig, ws: ClientWebSocket) =
                     let delay = pown 2 attempt |> float
                     printfn $"Attempt {attempt} failed: {ex.Message}, retrying in {delay}s"
                     do! Async.Sleep(int delay * 1000)
-            
+
             isReconnect <- false
+
             if not success then
                 failwith $"All {maxRetries} reconnect attempts failed"
+
             return! this.Start()
         }

@@ -10,20 +10,17 @@ type NotificationEvent =
     | ChannelCheer of ChannelCheer
     | Other of string
 
-type NotificationMetadata = {
-    MessageId: MessageId
-    MessageType: string
-    MessageTimestamp: DateTimeOffset
-    SubscriptionType: string
-    SubscriptionVersion: string
-}
+type NotificationMetadata =
+    { MessageId: MessageId
+      MessageType: string
+      MessageTimestamp: DateTimeOffset
+      SubscriptionType: string
+      SubscriptionVersion: string }
 
-type NotificationPayload = {
-    Subscription: Subscription
-    Event: NotificationEvent
-}
+type NotificationPayload =
+    { Subscription: Subscription
+      Event: NotificationEvent }
 
-type NotificationMessage = {
-    Metadata: NotificationMetadata
-    Payload: NotificationPayload
-}
+type NotificationMessage =
+    { Metadata: NotificationMetadata
+      Payload: NotificationPayload }
