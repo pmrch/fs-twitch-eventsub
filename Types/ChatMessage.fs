@@ -28,7 +28,7 @@ type Emote =
     { Id: string
       SetId: string
       OwnerId: string
-      Format: List<string> }
+      Format: string list }
 
 // This is a struct
 type Mention =
@@ -47,7 +47,7 @@ type Fragment =
 // This is a struct
 type ChatMessage =
     { Text: string
-      Fragments: List<Fragment> }
+      Fragments: Fragment list }
 
 // This is a struct
 type Reply =

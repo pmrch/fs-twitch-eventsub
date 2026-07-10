@@ -4,7 +4,7 @@ open System
 open System.Threading.Tasks
 open TwitchEventSub.Library
 open TwitchEventSub.Types.Notification
-open TwitchEventSub.Controller.EventHandler
+open TwitchEventSub.Controller.Shared
 open TwitchEventSub.Controller.TwitchController
 
 type TwitchControllerInterop(controller: TwitchController) =
